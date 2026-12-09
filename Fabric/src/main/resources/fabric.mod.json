@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "inventorymending",
-  "version": "1.3",
+  "version": "2.0",
 
   "name": "Inventory Mending",
   "description": "Allows mending items inside the inventory to be repaired without being equipped.",
@@ -26,7 +26,7 @@
     "fabric-api": "*",
     "minecraft": ">=26.1",
     "java": ">=25",
-    "collective": ">=8.67"
+    "collective": ">=8.89"
   },
 
   "custom": {
@@ -44,7 +44,6 @@
 	  "If you would like to contribute too, check out https://serilum.com/donate",
 	  " ",
 	  "Membership sponsors:",
-	  " AnyankaT",
 	  " aternosorg",
 	  " Cherriesaurus",
 	  " Linda Jansen",

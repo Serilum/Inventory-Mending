@@ -1,62 +1,37 @@
 package com.serilum.inventorymending.mixin;
 
-import com.serilum.inventorymending.config.ConfigHandler;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import net.minecraft.util.Util;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
+import com.serilum.inventorymending.util.Util;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantedItemInUse;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Predicate;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = ExperienceOrb.class, priority = 999)
-public class ExperienceOrbMixin {
-	@Unique private static final Predicate<ItemStack> isDamagedPredicate = ItemStack::isDamaged;
+public abstract class ExperienceOrbMixin {
+	@Shadow protected abstract int repairPlayerItems(ServerPlayer serverPlayer, int amount);
 
-	@ModifyVariable(method = "repairPlayerItems(Lnet/minecraft/server/level/ServerPlayer;I)I", at = @At(value = "INVOKE_ASSIGN", target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getRandomItemWith(Lnet/minecraft/core/component/DataComponentType;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Predicate;)Ljava/util/Optional;"))
-	public Optional<EnchantedItemInUse> repairPlayerItems_optionalEnchantedItemInUse(Optional<EnchantedItemInUse> optionalEnchantedItemInUse, ServerPlayer serverPlayer, int n) {
-		if (optionalEnchantedItemInUse.isEmpty()) {
-			List<EnchantedItemInUse> list = new ArrayList<>();
-
-			Inventory playerInventory = serverPlayer.getInventory();
-			for (int i = 0; i < playerInventory.getContainerSize(); i++) {
-				if (ConfigHandler.mendToolbarOnly && i > 8) {
-					break;
-				}
-
-				ItemStack slotStack = playerInventory.getItem(i);
-				if (isDamagedPredicate.test(slotStack)) {
-					ItemEnchantments itemEnchantments = slotStack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-
-					for (Object2IntMap.Entry<Holder<Enchantment>> entry : itemEnchantments.entrySet()) {
-						Holder<Enchantment> holder = entry.getKey();
-						if ((holder.value()).effects().has(EnchantmentEffectComponents.REPAIR_WITH_XP)) {
-							list.add(new EnchantedItemInUse(slotStack, EquipmentSlot.MAINHAND, serverPlayer));
-						}
-					}
-				}
+	@Inject(method = "repairPlayerItems(Lnet/minecraft/server/level/ServerPlayer;I)I", at = @At(value = "HEAD"), cancellable = true)
+	public void repairPlayerItems_priorityOrder(ServerPlayer serverPlayer, int amount, CallbackInfoReturnable<Integer> cir) {
+		String groupToMend = Util.getGroupToMend(serverPlayer);
+		if (groupToMend == null) {
+			if (!Util.isGroupEnabled("equipped")) {
+				cir.setReturnValue(amount);
 			}
-
-			if (!list.isEmpty()) {
-				return Util.getRandomSafe(list, serverPlayer.getRandom());
-			}
+			return;
 		}
 
-		return optionalEnchantedItemInUse;
+		if (groupToMend.equals("equipped")) {
+			return;
+		}
+
+		int remainingAmount = Util.repairRandomItemInGroup(serverPlayer, groupToMend, amount);
+		if (remainingAmount > 0) {
+			remainingAmount = this.repairPlayerItems(serverPlayer, remainingAmount);
+		}
+
+		cir.setReturnValue(remainingAmount);
 	}
 }
