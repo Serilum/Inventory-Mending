@@ -1,6 +1,6 @@
 package com.serilum.inventorymending.config;
 
-import com.natamus.collective.config.DuskConfig;
+import com.serilum.collective.config.DuskConfig;
 import com.serilum.inventorymending.util.Reference;
 
 import java.util.Arrays;

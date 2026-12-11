@@ -1,6 +1,6 @@
 package com.serilum.inventorymending.util;
 
-import com.natamus.collective.functions.ConfigFunctions;
+import com.serilum.collective.functions.ConfigFunctions;
 import com.serilum.inventorymending.config.ConfigHandler;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
